@@ -294,9 +294,10 @@ const server = http.createServer(async (req, res) => {
     }
     if (u.pathname === '/webhook' && req.method === 'POST') {
       const raw = await readBody(req);
+      console.log('webhook POST', raw.length, 'bytes');
       if (!CFG.appSecret) { res.writeHead(500); return res.end(); }
       const sig = 'sha256=' + crypto.createHmac('sha256', CFG.appSecret).update(raw).digest('hex');
-      if (!eqSecret(req.headers['x-hub-signature-256'] || '', sig)) { res.writeHead(401); return res.end(); }
+      if (!eqSecret(req.headers['x-hub-signature-256'] || '', sig)) { console.log('webhook bad signature'); res.writeHead(401); return res.end(); }
       res.writeHead(200); res.end('ok'); // answer Meta fast, work after
       let j; try { j = JSON.parse(raw.toString('utf8')); } catch (e) { return; }
       for (const en of j.entry || []) for (const ch of en.changes || []) for (const m of (ch.value && ch.value.messages) || [])
@@ -306,6 +307,15 @@ const server = http.createServer(async (req, res) => {
     if (u.pathname.startsWith('/phone/')) {
       if (!phoneAuth(req)) return send(401, { error: 'unauthorized' });
       if (u.pathname === '/phone/ping') return send(200, { ok: true });
+      if (u.pathname === '/phone/diag') {   // checks Meta side with the server's own token, never shows secrets
+        const out = {};
+        const g = async (m, p) => { try { const r = await fetch(CFG.graphBase + p, { method: m, headers: { Authorization: 'Bearer ' + CFG.waToken } }); const t = await r.text(); return { status: r.status, body: t.slice(0, 600) }; } catch (e) { return { error: e.message }; } };
+        const waba = env('WABA_ID', '1940574290654107');
+        out.phone = await g('GET', '/' + CFG.phoneNumberId + '?fields=display_phone_number,verified_name,status,quality_rating,code_verification_status,platform_type');
+        out.subscribed = await g('GET', '/' + waba + '/subscribed_apps');
+        if (u.searchParams.get('fix') === '1') out.fix = await g('POST', '/' + waba + '/subscribed_apps');
+        return send(200, out);
+      }
       if (u.pathname === '/phone/selftest-tts') {   // one real voice check once the key exists (uses 1 of the free daily voice calls)
         try { const r = await tts('مرحبا يا حسين'); return send(200, { ok: true, model: r.model, oggBytes: r.ogg.length }); }
         catch (e) { return send(200, { ok: false, error: e.message }); }
