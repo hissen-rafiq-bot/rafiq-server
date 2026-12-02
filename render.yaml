@@ -1,0 +1,23 @@
+# Optional: deploy on Render's free web service (no payment method needed to start).
+services:
+  - type: web
+    name: rafiq
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: node server.js
+    envVars:
+      - key: VERIFY_TOKEN
+        sync: false
+      - key: APP_SECRET
+        sync: false
+      - key: WA_TOKEN
+        sync: false
+      - key: PHONE_NUMBER_ID
+        sync: false
+      - key: OWNER_NUMBER
+        sync: false
+      - key: PAIR_TOKEN
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false

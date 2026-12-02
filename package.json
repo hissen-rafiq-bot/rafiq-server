@@ -1,0 +1,4 @@
+{ "name": "rafiq-server", "version": "1.1.0", "private": true,
+  "scripts": { "start": "node server.js", "test": "node test.js" },
+  "optionalDependencies": { "ffmpeg-static": "^5.2.0" },
+  "engines": { "node": ">=18" } }
